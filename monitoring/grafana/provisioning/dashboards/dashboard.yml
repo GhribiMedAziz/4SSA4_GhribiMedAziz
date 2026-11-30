@@ -1,0 +1,17 @@
+# =============================================================
+# Grafana Provisioning — Dashboard provider
+# Indique à Grafana où trouver les fichiers JSON de dashboards
+# =============================================================
+apiVersion: 1
+
+providers:
+  - name: 'Spring Boot Dashboards'
+    orgId: 1
+    folder: 'DevOps ESPRIT'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      # Grafana cherche tous les fichiers .json dans ce dossier
+      path: /etc/grafana/provisioning/dashboards

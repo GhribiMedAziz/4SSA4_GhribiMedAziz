@@ -1,0 +1,33 @@
+# ===== Maven / Spring Boot =====
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# ===== Node / Angular =====
+node_modules/
+dist/
+.angular/
+
+# ===== IDE =====
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# ===== Environnement =====
+.env
+.env.local
+*.env
+
+# ===== Docker =====
+# Ne pas ignorer docker-compose.yml, c'est un fichier de config du projet
+# Mais ignorer les overrides locaux
+docker-compose.override.yml
+
+# ===== OS =====
+.DS_Store
+Thumbs.db

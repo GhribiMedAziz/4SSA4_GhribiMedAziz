@@ -1,0 +1,17 @@
+# =============================================================
+# Grafana Provisioning — Datasource Prometheus
+# Ce fichier est lu automatiquement par Grafana au démarrage.
+# Il connecte Grafana à notre instance Prometheus.
+# =============================================================
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    # "prometheus" = nom du service dans docker-compose
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      timeInterval: "15s"

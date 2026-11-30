@@ -1,0 +1,31 @@
+# =============================================================
+# Configuration Prometheus
+# =============================================================
+
+global:
+  scrape_interval: 15s        # Collecte les métriques toutes les 15 secondes
+  evaluation_interval: 15s    # Évalue les règles d'alerte toutes les 15 secondes
+  scrape_timeout: 10s
+
+# =============================================================
+# JOBS DE SCRAPING
+# Chaque job définit une cible à surveiller
+# =============================================================
+scrape_configs:
+
+  # --- Prometheus se surveille lui-même ---
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # --- Spring Boot Actuator ---
+  # Prometheus appelle http://spring:8089/actuator/prometheus
+  # "spring" est le nom du service dans docker-compose
+  - job_name: 'spring-boot-backend'
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['spring:8089']
+        labels:
+          application: 'gestion-projets-backend'
+          environment: 'docker'

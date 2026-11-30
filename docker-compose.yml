@@ -1,0 +1,186 @@
+# =============================================================
+# Docker Compose - Application Gestion des Projets
+# Projet DevOps ESPRIT 2025-2026
+#
+# Services :
+#   mysql      → Base de données MySQL 8
+#   spring     → Backend Spring Boot (port 8089)
+#   angular    → Frontend Angular via Nginx (port 80)
+#   sonarqube  → Analyse qualité du code (port 9000)
+#   prometheus → Collecte des métriques (port 9090)
+#   grafana    → Dashboard de monitoring (port 3000)
+# =============================================================
+
+services:
+
+  # ===========================================================
+  # SERVICE 1 : MySQL
+  # Base de données relationnelle pour le backend Spring Boot
+  # ===========================================================
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-gestion-projets
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root          # Mot de passe root
+      MYSQL_DATABASE: test_db            # Crée automatiquement la base test_db
+      MYSQL_USER: devuser                # Utilisateur applicatif (optionnel)
+      MYSQL_PASSWORD: devpassword
+    ports:
+      - "3306:3306"                      # Accessible depuis la machine hôte
+    volumes:
+      - mysql_data:/var/lib/mysql        # Persistance des données
+    networks:
+      - devops-network
+    healthcheck:
+      # Vérifie que MySQL est prêt à accepter des connexions
+      # Spring Boot attend ce healthcheck avant de démarrer
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ===========================================================
+  # SERVICE 2 : Spring Boot Backend
+  # Build depuis le Dockerfile dans ./backend/
+  # ===========================================================
+  spring:
+    build:
+      context: ./backend              # Répertoire contenant le Dockerfile
+      dockerfile: Dockerfile
+    image: ghrib_5sim_gestionprojets:latest   # Nom image : format nomprenom_classe_nomProjet
+    container_name: spring-gestion-projets
+    restart: unless-stopped
+    environment:
+      # Ces variables remplacent les valeurs par défaut de application.properties
+      DB_HOST: mysql                   # "mysql" = nom du service Docker, pas localhost !
+      DB_PORT: 3306
+      DB_NAME: test_db
+      DB_USER: root
+      DB_PASSWORD: root
+    ports:
+      - "8089:8089"                    # Backend accessible sur http://localhost:8089
+    depends_on:
+      mysql:
+        condition: service_healthy     # Attend que MySQL soit prêt (healthcheck)
+    networks:
+      - devops-network
+
+  # ===========================================================
+  # SERVICE 3 : Angular Frontend
+  # Build depuis le Dockerfile dans ./frontend/
+  # ===========================================================
+  angular:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: ghrib_5sim_gestionprojets_frontend:latest
+    container_name: angular-gestion-projets
+    restart: unless-stopped
+    ports:
+      - "4200:80"                      # Frontend accessible sur http://localhost:4200
+    depends_on:
+      - spring                         # Attend que le backend soit démarré
+    networks:
+      - devops-network
+
+  # ===========================================================
+  # SERVICE 4 : SonarQube
+  # Analyse statique du code (qualité, bugs, vulnérabilités)
+  # Accès : http://localhost:9000  (admin/admin au premier login)
+  # ===========================================================
+  sonarqube:
+    image: sonarqube:10.6-community
+    container_name: sonarqube
+    restart: unless-stopped
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"   # Désactive les checks ES pour Docker
+    ports:
+      - "9000:9000"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_logs:/opt/sonarqube/logs
+      - sonarqube_extensions:/opt/sonarqube/extensions
+    networks:
+      - devops-network
+    ulimits:
+      # SonarQube nécessite ces limites pour Elasticsearch embarqué
+      nofile:
+        soft: 65536
+        hard: 65536
+
+  # ===========================================================
+  # SERVICE 5 : Prometheus
+  # Scrape les métriques exposées par Spring Boot Actuator
+  # sur /actuator/prometheus toutes les 15 secondes
+  # Accès : http://localhost:9090
+  # ===========================================================
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    container_name: prometheus
+    restart: unless-stopped
+    volumes:
+      # Fichier de configuration Prometheus (défini plus bas)
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+      - '--storage.tsdb.retention.time=15d'   # Garde 15 jours de données
+    depends_on:
+      - spring
+    networks:
+      - devops-network
+
+  # ===========================================================
+  # SERVICE 6 : Grafana
+  # Visualise les métriques Prometheus sous forme de dashboards
+  # Accès : http://localhost:3000  (admin/admin au premier login)
+  # ===========================================================
+  grafana:
+    image: grafana/grafana:11.0.0
+    container_name: grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      # Provisioning automatique : Grafana configure la datasource Prometheus
+      # et importe le dashboard au démarrage, sans intervention manuelle
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    networks:
+      - devops-network
+
+# =============================================================
+# RÉSEAUX
+# Réseau interne Docker : les conteneurs communiquent par leur
+# nom de service (ex: "mysql", "spring", "prometheus")
+# =============================================================
+networks:
+  devops-network:
+    driver: bridge
+    name: devops-network
+
+# =============================================================
+# VOLUMES
+# Persistance des données : même si le conteneur est supprimé,
+# les données restent sur la machine hôte
+# =============================================================
+volumes:
+  mysql_data:
+  sonarqube_data:
+  sonarqube_logs:
+  sonarqube_extensions:
+  prometheus_data:
+  grafana_data:
