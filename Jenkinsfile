@@ -20,8 +20,8 @@ pipeline {
     environment {
         // --- Docker ---
         // Format demandé : nomprenom_classe_nomProjet
-        DOCKER_IMAGE_BACKEND  = "ghrib_5sim_gestionprojets"
-        DOCKER_IMAGE_FRONTEND = "ghrib_5sim_gestionprojets_frontend"
+        DOCKER_IMAGE_BACKEND  = "ghribimedaziz_4ssa4_gestionprojets"
+        DOCKER_IMAGE_FRONTEND = "ghribimedaziz_4ssa4_gestionprojets_frontend"
         DOCKER_TAG            = "${BUILD_NUMBER}"   // Tag = numéro du build Jenkins
 
         // --- SonarQube ---
@@ -62,9 +62,10 @@ pipeline {
             steps {
                 echo '🔨 Build Maven : clean → compile → test → package...'
                 dir("${BACKEND_DIR}") {
-                    // Sur Linux/Mac : sh './mvnw clean package'
-                    // Sur Windows   : bat 'mvnw.cmd clean package'
-                    sh './mvnw clean package -B'
+                    sh '''
+                        chmod +x mvnw
+                        ./mvnw clean test package -B
+                    '''
                     echo '✅ JAR produit dans target/'
                 }
             }
@@ -92,10 +93,13 @@ pipeline {
                     // withSonarQubeEnv injecte automatiquement l'URL et le token
                     // configurés dans Jenkins > Configure System > SonarQube
                     withSonarQubeEnv('SonarQube-Server') {
-                        sh './mvnw sonar:sonar -B \
-                            -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
-                            -Dsonar.projectName="Gestion des Projets" \
-                            -Dsonar.java.binaries=target/classes'
+                        sh '''
+                            chmod +x mvnw
+                            ./mvnw sonar:sonar -B \
+                                -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
+                                -Dsonar.projectName="Gestion des Projets" \
+                                -Dsonar.java.binaries=target/classes
+                        '''
                     }
                 }
                 echo '✅ Analyse SonarQube terminée. Voir http://localhost:9000'
@@ -166,16 +170,26 @@ pipeline {
         stage('6 — Docker Push') {
             steps {
                 echo '📤 Push des images sur DockerHub...'
-                script {
-                    docker.withRegistry('https://registry.hub.docker.com', 'dockerhub-credentials') {
-                        // Push backend : tag numéroté + latest
-                        dockerImageBackend.push("${DOCKER_TAG}")
-                        dockerImageBackend.push("latest")
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKERHUB_USER',
+                    passwordVariable: 'DOCKERHUB_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKERHUB_PASS" | docker login -u "$DOCKERHUB_USER" --password-stdin
 
-                        // Push frontend : tag numéroté + latest
-                        dockerImageFrontend.push("${DOCKER_TAG}")
-                        dockerImageFrontend.push("latest")
-                    }
+                        docker tag "${DOCKER_IMAGE_BACKEND}:${DOCKER_TAG}" "${DOCKERHUB_USER}/${DOCKER_IMAGE_BACKEND}:${DOCKER_TAG}"
+                        docker tag "${DOCKER_IMAGE_BACKEND}:latest" "${DOCKERHUB_USER}/${DOCKER_IMAGE_BACKEND}:latest"
+                        docker push "${DOCKERHUB_USER}/${DOCKER_IMAGE_BACKEND}:${DOCKER_TAG}"
+                        docker push "${DOCKERHUB_USER}/${DOCKER_IMAGE_BACKEND}:latest"
+
+                        docker tag "${DOCKER_IMAGE_FRONTEND}:${DOCKER_TAG}" "${DOCKERHUB_USER}/${DOCKER_IMAGE_FRONTEND}:${DOCKER_TAG}"
+                        docker tag "${DOCKER_IMAGE_FRONTEND}:latest" "${DOCKERHUB_USER}/${DOCKER_IMAGE_FRONTEND}:latest"
+                        docker push "${DOCKERHUB_USER}/${DOCKER_IMAGE_FRONTEND}:${DOCKER_TAG}"
+                        docker push "${DOCKERHUB_USER}/${DOCKER_IMAGE_FRONTEND}:latest"
+
+                        docker logout
+                    '''
                 }
                 echo '✅ Images poussées sur DockerHub'
             }
@@ -190,15 +204,14 @@ pipeline {
             steps {
                 echo '🚀 Déploiement avec Docker Compose...'
                 sh '''
-                    # Arrêter les conteneurs existants (sans supprimer les volumes)
-                    docker-compose down --remove-orphans || true
+                    COMPOSE_CMD="docker compose"
+                    if ! docker compose version >/dev/null 2>&1; then
+                        COMPOSE_CMD="docker-compose"
+                    fi
 
-                    # Mettre à jour les images et relancer
-                    docker-compose pull
-                    docker-compose up -d --build
-
-                    # Vérifier que les conteneurs tournent bien
-                    docker-compose ps
+                    $COMPOSE_CMD down --remove-orphans || true
+                    $COMPOSE_CMD up -d --build
+                    $COMPOSE_CMD ps
                 '''
                 echo '✅ Application déployée !'
                 echo '🌐 Backend  : http://localhost:8089'

@@ -17,9 +17,9 @@
 
     <developers>
         <developer>
-            <name>Alaa RAMI</name>
-            <email>Alaa.RAMI@esprit.tn</email>
-            <organization>ESPRIT</organization>
+            <name>Mohamed Aziz GHRIBI</name>
+            <email>mohamedaziz.ghribi@esprit.tn</email>
+            <organization>ESPRIT (4SSA4)</organization>
         </developer>
     </developers>
 
@@ -80,6 +80,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Base H2 en mémoire uniquement pour les tests unitaires/CI sans MySQL -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
             <scope>test</scope>
         </dependency>
 

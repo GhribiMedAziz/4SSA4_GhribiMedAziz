@@ -49,7 +49,7 @@ services:
     build:
       context: ./backend              # Répertoire contenant le Dockerfile
       dockerfile: Dockerfile
-    image: ghrib_5sim_gestionprojets:latest   # Nom image : format nomprenom_classe_nomProjet
+    image: ghribimedaziz_4ssa4_gestionprojets:latest   # Nom image : format nomprenom_classe_nomProjet
     container_name: spring-gestion-projets
     restart: unless-stopped
     environment:
@@ -75,7 +75,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: ghrib_5sim_gestionprojets_frontend:latest
+    image: ghribimedaziz_4ssa4_gestionprojets_frontend:latest
     container_name: angular-gestion-projets
     restart: unless-stopped
     ports:
