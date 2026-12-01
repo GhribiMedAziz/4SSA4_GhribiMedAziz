@@ -1,0 +1,31 @@
+# =============================================================
+# Jenkins CI/CD Server — Projet DevOps ESPRIT (4SSA4_GhribiMedAziz)
+# Lancement : docker compose -f docker-compose.jenkins.yml up -d --build
+# Accès     : http://localhost:8081
+# =============================================================
+
+services:
+  jenkins:
+    build:
+      context: ./jenkins
+      dockerfile: Dockerfile
+    image: ghribimedaziz_4ssa4_jenkins:latest
+    container_name: jenkins-devops
+    restart: unless-stopped
+    user: root
+    ports:
+      - "8081:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - devops-network
+
+networks:
+  devops-network:
+    external: true
+    name: devops-network
+
+volumes:
+  jenkins_home:

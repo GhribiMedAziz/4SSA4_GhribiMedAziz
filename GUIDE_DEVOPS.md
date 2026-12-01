@@ -52,10 +52,15 @@ git push -u origin main
 Depuis la racine du projet (sur Ubuntu VMware ou Windows avec Docker Desktop) :
 
 ```bash
-# Construire et démarrer tous les conteneurs en arrière-plan
-docker compose up -d --build
+# Option rapide sous Ubuntu (lance toute la stack + Jenkins) :
+chmod +x setup-ubuntu.sh
+./setup-ubuntu.sh
 
-# Vérifier l'état des 6 conteneurs
+# Ou manuellement :
+docker compose up -d --build
+docker compose -f docker-compose.jenkins.yml up -d --build
+
+# Vérifier l'état des conteneurs
 docker compose ps
 ```
 
@@ -112,3 +117,17 @@ Services exposés :
 2. Vérifier que Prometheus scrape le backend : ouvrir `http://localhost:9090/targets` → le job `spring-boot-backend` doit être **UP**.
 3. Ouvrir Grafana sur `http://localhost:3000` (`admin` / `admin`) → **Dashboards → DevOps ESPRIT → Spring Boot Application Monitoring**.
    - La datasource `Prometheus` et le dashboard sont provisionnés automatiquement au démarrage.
+
+---
+
+## Bonus Architecture (Page 1 & 2 du PDF)
+- **Jenkins prêt avec Docker** : `jenkins/Dockerfile` + `docker-compose.jenkins.yml` (port `8081`).
+- **Kubernetes** : manifestes complets (MySQL, Spring, Angular, Prometheus + Grafana) dans `k8s/deployment-all.yaml` :
+  ```bash
+  kubectl apply -f k8s/deployment-all.yaml
+  kubectl get pods -n gestion-projets
+  ```
+- **Terraform (IaC)** : configuration Docker dans `terraform/main.tf` :
+  ```bash
+  cd terraform && terraform init && terraform apply -auto-approve
+  ```
