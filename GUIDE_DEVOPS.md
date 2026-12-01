@@ -2,7 +2,7 @@
 
 - **Étudiant** : Mohamed Aziz GHRIBI  
 - **Classe** : `4SSA4`  
-- **Compte GitHub** : `GHaziz04`  
+- **Compte GitHub** : `GhribiMedAziz`  
 - **Nom du dépôt Git (format `classe_nomEtudiant`)** : `4SSA4_GhribiMedAziz` *(ou `4SSA4-GhribiMedAziz`)*  
 - **Nom de l'image Docker Backend (format `nomprenom_classe_nomProjet`)** : `ghribimedaziz_4ssa4_gestionprojets`  
 - **Nom de l'image Docker Frontend** : `ghribimedaziz_4ssa4_gestionprojets_frontend`
@@ -41,7 +41,7 @@ Rapports JUnit : `backend/target/surefire-reports/`
 2. Lier le dépôt local et pousser la branche :
 
 ```bash
-git remote add origin https://github.com/GHaziz04/4SSA4_GhribiMedAziz.git
+git remote add origin https://github.com/GhribiMedAziz/4SSA4_GhribiMedAziz.git
 git branch -M main
 git push -u origin main
 ```
@@ -105,7 +105,7 @@ Services exposés :
    - Dans SonarQube (*Administration → Configuration → Webhooks*), ajouter le webhook Jenkins : `http://<IP_JENKINS>:8080/sonarqube-webhook/`.
 4. **Créer le Job Pipeline** :
    - *New Item* → Nom : `4SSA4_GhribiMedAziz_Pipeline` → Type : **Pipeline**.
-   - Section **Pipeline** → Definition : *Pipeline script from SCM* → SCM : *Git* → URL : `https://github.com/GHaziz04/4SSA4_GhribiMedAziz.git` → Branch : `*/main` → Script Path : `Jenkinsfile`.
+   - Section **Pipeline** → Definition : *Pipeline script from SCM* → SCM : *Git* → URL : `https://github.com/GhribiMedAziz/4SSA4_GhribiMedAziz.git` → Branch : `*/main` → Script Path : `Jenkinsfile`.
 5. **Améliorations possibles (page 2 du PDF)** :
    - **Webhook GitHub + Ngrok** : `ngrok http 8080` puis configurer le webhook GitHub vers `https://<id>.ngrok-free.app/github-webhook/` et activer *GitHub hook trigger for GITScm polling* dans le job Jenkins.
    - **Notifications Email** : configurer SMTP dans *Manage Jenkins → System → E-mail Notification* et décommenter les blocs `mail` dans `Jenkinsfile`.
