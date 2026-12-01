@@ -9,6 +9,7 @@ services:
     build:
       context: ./jenkins
       dockerfile: Dockerfile
+    pull_policy: build
     image: ghribimedaziz_4ssa4_jenkins:latest
     container_name: jenkins-devops
     restart: unless-stopped

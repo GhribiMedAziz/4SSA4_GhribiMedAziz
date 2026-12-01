@@ -27,7 +27,7 @@ services:
       MYSQL_USER: devuser                # Utilisateur applicatif (optionnel)
       MYSQL_PASSWORD: devpassword
     ports:
-      - "3306:3306"                      # Accessible depuis la machine hôte
+      - "3307:3306"                      # Port hôte 3307 (évite conflit avec MySQL Windows sur 3306)
     volumes:
       - mysql_data:/var/lib/mysql        # Persistance des données
     networks:
@@ -49,6 +49,7 @@ services:
     build:
       context: ./backend              # Répertoire contenant le Dockerfile
       dockerfile: Dockerfile
+    pull_policy: build
     image: ghribimedaziz_4ssa4_gestionprojets:latest   # Nom image : format nomprenom_classe_nomProjet
     container_name: spring-gestion-projets
     restart: unless-stopped
@@ -75,6 +76,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    pull_policy: build
     image: ghribimedaziz_4ssa4_gestionprojets_frontend:latest
     container_name: angular-gestion-projets
     restart: unless-stopped
