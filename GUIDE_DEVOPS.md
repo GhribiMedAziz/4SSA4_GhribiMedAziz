@@ -49,10 +49,15 @@ git push -u origin main
 ---
 
 ## Étape 4 — Conteneurisation Docker & Docker Compose
-Depuis la racine du projet (sur Ubuntu VMware ou Windows avec Docker Desktop) :
+Depuis la racine du projet :
+
+```powershell
+# Option rapide sous Windows PowerShell (avec Docker Desktop démarré) :
+.\setup-windows.ps1
+```
 
 ```bash
-# Option rapide sous Ubuntu (lance toute la stack + Jenkins) :
+# Option rapide sous Ubuntu :
 chmod +x setup-ubuntu.sh
 ./setup-ubuntu.sh
 
